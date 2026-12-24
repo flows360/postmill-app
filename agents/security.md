@@ -144,6 +144,8 @@ enforcement point (exact file/symbol). Cross-refs: `agents/backend.md`,
 
 ## CSRF
 
+- Postmill owns `postmill_csrf_token` (not the generic `csrf_token`). Authentication issues the namespaced cookie; valid cookie-authenticated GETs migrate old sessions without accepting the legacy token for writes or sockets. Expire only the old configured-domain `/` cookie, never sibling host-only cookies. Deploy frontend/backend together; refresh existing tabs before writes.
+
 - Required on cookie-authenticated mutating routes. Enforcement: every controller in
   the `authenticatedController` array (`apps/backend/src/api/api.module.ts:102`) gets
   `AuthMiddleware` + `CsrfMiddleware` via `consumer.apply(...).forRoutes(...)`
@@ -152,7 +154,7 @@ enforcement point (exact file/symbol). Cross-refs: `agents/backend.md`,
 - `CsrfMiddleware` (`apps/backend/src/services/auth/csrf.middleware.ts`): unsafe
   methods only (POST/PUT/PATCH/DELETE, :14); only when auth came from the `auth`
   cookie (:20-30) — header/API-key clients are exempt; double-submit compare of
-  `csrf_token` cookie vs `x-csrf-token` header with `crypto.timingSafeEqual`; mismatch
+  `postmill_csrf_token` cookie vs `x-csrf-token` header with `crypto.timingSafeEqual`; mismatch
   → 403.
 
 ## Global ValidationPipe

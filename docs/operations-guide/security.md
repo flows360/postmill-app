@@ -61,15 +61,17 @@ reach an error-reporting origin only if it was configured when the frontend was 
 
 ## CSRF protection
 
+The Postmill-specific cookie name prevents collisions on shared parent domains. After a coordinated frontend/backend release, refresh existing Postmill tabs. Valid cookie-authenticated GETs issue the new cookie if missing and expire the old domain-scoped `/` cookie; legacy tokens never authorise mutations or sockets.
+
 Applied to all mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`) on authenticated routes.
 
 ### Mechanism
 
-1. On authentication, the server issues a `csrf_token` cookie (64 hex characters from CSPRNG
+1. On authentication, the server issues a `postmill_csrf_token` cookie (64 hex characters from CSPRNG
    random, 30-day expiry).
 2. Unless `NOT_SECURED` is set with `NODE_ENV=development`, the cookie is `secure` + `sameSite: none`, `httpOnly: false`
    (must be JavaScript-readable to be forwarded as a header).
-3. The frontend reads the `csrf_token` cookie and forwards it as the `x-csrf-token` header on
+3. The frontend reads the `postmill_csrf_token` cookie and forwards it as the `x-csrf-token` header on
    every mutating request (via `useFetch`'s `custom.fetch.func.ts` and `csrf.header.ts`).
 4. The CSRF middleware validates that the cookie and header values match.
 

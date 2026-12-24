@@ -145,7 +145,7 @@ async function uploadMixedAspectSource(page: Page, width: number, height: number
     png.data[offset + 3] = 255;
   }
   const csrf = await page.evaluate(() =>
-    document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/)?.[1] || ''
+    document.cookie.match(/(?:^|;\s*)postmill_csrf_token=([^;]*)/)?.[1] || ''
   );
   expect(csrf, 'fixture uploads need the authenticated CSRF cookie').toBeTruthy();
   const response = await page.request.post('/api/files/upload-simple', {

@@ -50,7 +50,7 @@ interface SocketContext {
   lastAuthzAt: number;
 }
 
-const CSRF_COOKIE = 'csrf_token';
+const CSRF_COOKIE = 'postmill_csrf_token';
 const CSRF_HEADER = 'x-csrf-token';
 const ORG_HEADER = 'showorg';
 const IMPERSONATE_COOKIE = 'impersonate';

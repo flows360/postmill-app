@@ -76,7 +76,7 @@ describe('CsrfMiddleware', () => {
 
   it('passes when cookie auth carries a matching x-csrf-token header', () => {
     const req = mockReq({
-      cookies: { auth: 'jwt', csrf_token: 'token-a' },
+      cookies: { auth: 'jwt', postmill_csrf_token: 'token-a' },
       headers: { 'x-csrf-token': 'token-a' },
     });
     const res = mockRes();
@@ -87,9 +87,30 @@ describe('CsrfMiddleware', () => {
     expect(res.status).not.toHaveBeenCalled();
   });
 
+  it('rejects a matching legacy cookie/header without a Postmill token', () => {
+    const req = mockReq({
+      cookies: { auth: 'jwt', csrf_token: 'legacy' },
+      headers: { 'x-csrf-token': 'legacy' },
+    });
+    const res = mockRes();
+    middleware.use(req, res, next);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('uses only the Postmill token when a sibling cookie is also present', () => {
+    const req = mockReq({
+      cookies: { auth: 'jwt', csrf_token: 'other-app', postmill_csrf_token: 'ours' },
+      headers: { 'x-csrf-token': 'ours' },
+    });
+    const res = mockRes();
+    middleware.use(req, res, next);
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects with 403 when the header token does not match the cookie', () => {
     const req = mockReq({
-      cookies: { auth: 'jwt', csrf_token: 'token-a' },
+      cookies: { auth: 'jwt', postmill_csrf_token: 'token-a' },
       headers: { 'x-csrf-token': 'token-b' },
     });
     const res = mockRes();
@@ -105,7 +126,7 @@ describe('CsrfMiddleware', () => {
   // requests must always present the CSRF header regardless of body content.
   it('rejects with 403 even when the body carries jwt/params fields', () => {
     const req = mockReq({
-      cookies: { auth: 'jwt', csrf_token: 'token-a' },
+      cookies: { auth: 'jwt', postmill_csrf_token: 'token-a' },
       headers: {},
       body: { jwt: 'extension-jwt', params: { foo: 'bar' } },
     });
@@ -140,6 +161,11 @@ describe('issueCsrfToken cookie flags (M1)', () => {
 
     expect(res.cookie).toHaveBeenCalledWith(
       'csrf_token',
+      '',
+      expect.objectContaining({ domain: 'localhost', path: '/', maxAge: 0, secure: true, sameSite: 'none' })
+    );
+    expect(res.cookie).toHaveBeenCalledWith(
+      'postmill_csrf_token',
       expect.any(String),
       expect.objectContaining({ secure: true, sameSite: 'none', httpOnly: false })
     );
@@ -166,7 +192,7 @@ describe('issueCsrfToken cookie flags (M1)', () => {
     issueCsrfToken(res);
 
     expect(res.cookie).toHaveBeenCalledWith(
-      'csrf_token',
+      'postmill_csrf_token',
       expect.any(String),
       expect.objectContaining({ secure: true, sameSite: 'none' })
     );
