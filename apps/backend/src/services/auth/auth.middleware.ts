@@ -4,7 +4,7 @@ import { AuthService } from '@postmill-ai/helpers/auth/auth.service';
 import { AuthContextResolver } from '@postmill-ai/nestjs-libraries/auth/auth-context.resolver';
 import { getCookieUrlFromDomain } from '@postmill-ai/helpers/subdomain/subdomain.management';
 import { HttpForbiddenException } from '@postmill-ai/nestjs-libraries/services/exception.filter';
-import { issueCsrfToken } from '@postmill-ai/backend/services/auth/csrf.middleware';
+import { issueCsrfToken, migrateCsrfCookie } from '@postmill-ai/backend/services/auth/csrf.middleware';
 
 export const removeAuth = (res: Response) => {
   res.cookie('auth', '', {
@@ -52,6 +52,7 @@ export class AuthMiddleware implements NestMiddleware {
         if (NO_WORKSPACE_ROUTES.has(req.path)) {
           // @ts-expect-error
           req.user = result.user;
+          migrateCsrfCookie(req, res);
           next();
           return;
         }
@@ -76,6 +77,7 @@ export class AuthMiddleware implements NestMiddleware {
     if (impersonated) {
       // Super-admin impersonation stops here: do not re-issue a JWT for the
       // impersonated user (that would replace the admin's own session cookie).
+      migrateCsrfCookie(req, res);
       next();
       return;
     }
@@ -98,6 +100,8 @@ export class AuthMiddleware implements NestMiddleware {
         expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
       });
       issueCsrfToken(res);
+    } else {
+      migrateCsrfCookie(req, res);
     }
 
     next();

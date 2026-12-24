@@ -318,7 +318,7 @@ describe('AiDesignerGateway _authenticate', () => {
   it('passes with a valid cookie and CSRF token in handshake.auth', async () => {
     const gw = makeGateway({ authContext, roles, permissions }) as any;
     const client = fakeClient('10.0.0.9', {
-      headers: { cookie: 'auth=valid-jwt; csrf_token=abc123' },
+      headers: { cookie: 'auth=valid-jwt; csrf_token=sibling; postmill_csrf_token=abc123' },
       auth: { csrfToken: 'abc123' },
     });
 
@@ -349,7 +349,7 @@ describe('AiDesignerGateway _authenticate', () => {
   it('disconnects with csrf_failed when CSRF token mismatches', async () => {
     const gw = makeGateway({ authContext, roles, permissions }) as any;
     const client = fakeClient('10.0.0.9', {
-      headers: { cookie: 'auth=valid-jwt; csrf_token=abc123' },
+      headers: { cookie: 'auth=valid-jwt; postmill_csrf_token=abc123' },
       auth: { csrfToken: 'wrong' },
     });
 
@@ -399,7 +399,7 @@ describe('AiDesignerGateway _authenticate', () => {
     authContext.resolve.mockResolvedValue({ ok: false, reason: 'invalid_jwt' });
     const gw = makeGateway({ authContext, roles, permissions }) as any;
     const client = fakeClient('10.0.0.9', {
-      headers: { cookie: 'auth=bad-jwt; csrf_token=abc123' },
+      headers: { cookie: 'auth=bad-jwt; postmill_csrf_token=abc123' },
       auth: { csrfToken: 'abc123' },
     });
 
@@ -415,7 +415,7 @@ describe('AiDesignerGateway _authenticate', () => {
     authContext.resolve.mockResolvedValue({ ok: false, reason: 'user_not_found' });
     const gw = makeGateway({ authContext, roles, permissions }) as any;
     const client = fakeClient('10.0.0.9', {
-      headers: { cookie: 'auth=valid-jwt; csrf_token=abc123' },
+      headers: { cookie: 'auth=valid-jwt; postmill_csrf_token=abc123' },
       auth: { csrfToken: 'abc123' },
     });
 
@@ -431,7 +431,7 @@ describe('AiDesignerGateway _authenticate', () => {
     authContext.resolve.mockResolvedValue({ ok: false, reason: 'no_org' });
     const gw = makeGateway({ authContext, roles, permissions }) as any;
     const client = fakeClient('10.0.0.9', {
-      headers: { cookie: 'auth=valid-jwt; csrf_token=abc123' },
+      headers: { cookie: 'auth=valid-jwt; postmill_csrf_token=abc123' },
       auth: { csrfToken: 'abc123' },
     });
 
@@ -447,7 +447,7 @@ describe('AiDesignerGateway _authenticate', () => {
     const gw = makeGateway({ authContext, roles, permissions }) as any;
     const client = fakeClient('10.0.0.9', {
       headers: {
-        cookie: 'auth=valid-jwt; csrf_token=abc123; showorg=org-b',
+        cookie: 'auth=valid-jwt; postmill_csrf_token=abc123; showorg=org-b',
       },
       auth: { csrfToken: 'abc123' },
     });
@@ -464,7 +464,7 @@ describe('AiDesignerGateway _authenticate', () => {
     const client = fakeClient('10.0.0.9', {
       headers: {
         cookie:
-          'auth=valid-jwt; csrf_token=abc123; impersonate=impersonated-user',
+          'auth=valid-jwt; postmill_csrf_token=abc123; impersonate=impersonated-user',
       },
       auth: { csrfToken: 'abc123' },
     });
@@ -488,7 +488,7 @@ describe('AiDesignerGateway _authenticate', () => {
     });
     const gw = makeGateway({ authContext, roles, permissions }) as any;
     const client = fakeClient('10.0.0.9', {
-      headers: { cookie: 'auth=admin-jwt; csrf_token=abc123' },
+      headers: { cookie: 'auth=admin-jwt; postmill_csrf_token=abc123' },
       auth: { csrfToken: 'abc123' },
     });
 
@@ -502,7 +502,7 @@ describe('AiDesignerGateway _authenticate', () => {
   it('reads requestedSessionId from handshake.auth only, not query', async () => {
     const gw = makeGateway({ authContext, roles, permissions }) as any;
     const client = fakeClient('10.0.0.9', {
-      headers: { cookie: 'auth=valid-jwt; csrf_token=abc123' },
+      headers: { cookie: 'auth=valid-jwt; postmill_csrf_token=abc123' },
       auth: { csrfToken: 'abc123', sessionId: 'from-auth' },
       query: { sessionId: 'from-query' },
     });
@@ -515,7 +515,7 @@ describe('AiDesignerGateway _authenticate', () => {
   it('reads lastAcked from handshake.auth only, not query', async () => {
     const gw = makeGateway({ authContext, roles, permissions }) as any;
     const client = fakeClient('10.0.0.9', {
-      headers: { cookie: 'auth=valid-jwt; csrf_token=abc123' },
+      headers: { cookie: 'auth=valid-jwt; postmill_csrf_token=abc123' },
       auth: { csrfToken: 'abc123', lastAcked: 42 },
       query: { lastAcked: '99' },
     });
@@ -529,7 +529,7 @@ describe('AiDesignerGateway _authenticate', () => {
     const gw = makeGateway({ authContext, roles, permissions }) as any;
     const baseClient = () =>
       fakeClient('10.0.0.9', {
-        headers: { cookie: 'auth=valid-jwt; csrf_token=abc123' },
+        headers: { cookie: 'auth=valid-jwt; postmill_csrf_token=abc123' },
         auth: { csrfToken: 'abc123' },
       });
 

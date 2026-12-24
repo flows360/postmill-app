@@ -208,6 +208,59 @@ describe('AuthMiddleware', () => {
     expect(res.cookie).not.toHaveBeenCalled();
   });
 
+  it('migrates a valid cookie session on GET without re-issuing the JWT', async () => {
+    resolver.resolve.mockResolvedValue({
+      ok: true,
+      context: { user: { id: 'user-1' }, org: { id: 'org-1' }, impersonated: false },
+    });
+    const req = mockReq({ method: 'GET', cookies: { auth: 'jwt', csrf_token: 'legacy' } });
+    const res = mockRes();
+
+    await middleware.use(req, res, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(res.cookie).toHaveBeenCalledWith(
+      'postmill_csrf_token', expect.stringMatching(/^[a-f0-9]{64}$/), expect.any(Object)
+    );
+    expect(res.cookie).toHaveBeenCalledWith(
+      'csrf_token', '', expect.objectContaining({ domain: 'localhost', path: '/', maxAge: 0 })
+    );
+    expect(res.cookie.mock.calls.some(([name]) => name === 'auth')).toBe(false);
+  });
+
+  it('clears only the legacy cookie if a new cookie already exists', async () => {
+    resolver.resolve.mockResolvedValue({
+      ok: true,
+      context: { user: { id: 'user-1' }, org: { id: 'org-1' }, impersonated: false },
+    });
+    const req = mockReq({ method: 'GET', cookies: {
+      auth: 'jwt', csrf_token: 'legacy', postmill_csrf_token: 'current',
+    } });
+    const res = mockRes();
+
+    await middleware.use(req, res, next);
+
+    expect(res.cookie).toHaveBeenCalledTimes(1);
+    expect(res.cookie).toHaveBeenCalledWith(
+      'csrf_token', '', expect.objectContaining({ domain: 'localhost', path: '/', maxAge: 0 })
+    );
+  });
+
+  it('does not migrate on unsafe requests or for explicit-header authentication', async () => {
+    resolver.resolve.mockResolvedValue({
+      ok: true,
+      context: { user: { id: 'user-1' }, org: { id: 'org-1' }, impersonated: false },
+    });
+    for (const req of [
+      mockReq({ method: 'POST', cookies: { auth: 'jwt', csrf_token: 'legacy' } }),
+      mockReq({ method: 'GET', headers: { auth: 'jwt' }, cookies: { auth: 'jwt' } }),
+    ]) {
+      const res = mockRes();
+      await middleware.use(req, res, next);
+      expect(res.cookie).not.toHaveBeenCalled();
+    }
+  });
+
   // M1: the sliding re-issue write must keep Secure/httpOnly/sameSite even when a
   // stray prod NOT_SECURED is present (dev-only relaxation).
   it('re-issues the auth cookie with Secure flags in production even when NOT_SECURED is set', async () => {
@@ -235,7 +288,7 @@ describe('AuthMiddleware', () => {
     );
     // Sliding re-issue also rotates the CSRF token.
     expect(res.cookie).toHaveBeenCalledWith(
-      'csrf_token',
+      'postmill_csrf_token',
       expect.any(String),
       expect.objectContaining({ secure: true, sameSite: 'none' })
     );

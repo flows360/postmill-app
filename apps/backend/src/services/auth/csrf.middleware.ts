@@ -3,7 +3,7 @@ import { Request, Response, NextFunction } from 'express';
 import { getCookieUrlFromDomain } from '@postmill-ai/helpers/subdomain/subdomain.management';
 import * as crypto from 'crypto';
 
-const CSRF_COOKIE = 'csrf_token';
+const CSRF_COOKIE = 'postmill_csrf_token';
 const CSRF_HEADER = 'x-csrf-token';
 const UNSAFE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
@@ -48,6 +48,31 @@ export class CsrfMiddleware implements NestMiddleware {
   }
 }
 
+// Retire only Postmill's former domain cookie, not a sibling's host-only cookie.
+function clearLegacyCsrfCookie(res: Response) {
+  res.cookie('csrf_token', '', {
+    domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+    path: '/',
+    ...(!process.env.NOT_SECURED || process.env.NODE_ENV !== 'development'
+      ? { secure: true, sameSite: 'none' }
+      : {}),
+    httpOnly: false,
+    expires: new Date(0),
+    maxAge: 0,
+  });
+}
+
+// Call after successful cookie-session authentication, on GET only. Never
+// accept the legacy token for a mutation or a socket handshake.
+export function migrateCsrfCookie(req: Request, res: Response) {
+  if (req.method !== 'GET' || !req.cookies?.auth || req.headers?.auth) return;
+  if (!req.cookies[CSRF_COOKIE]) {
+    issueCsrfToken(res);
+  } else if (req.cookies.csrf_token) {
+    clearLegacyCsrfCookie(res);
+  }
+}
+
 export function issueCsrfToken(res: Response) {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const token = require('crypto').randomBytes(32).toString('hex');
@@ -64,5 +89,6 @@ export function issueCsrfToken(res: Response) {
     httpOnly: false, // must be readable by JavaScript
     expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30), // 30 days
   });
+  clearLegacyCsrfCookie(res);
   return token;
 }

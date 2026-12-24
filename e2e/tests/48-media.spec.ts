@@ -175,19 +175,19 @@ test('media library deep audit', async ({ page }) => {
       const beforeCount = findings.mediaCount;
       auditor.reset();
       findings.uploadAttempted = true;
-      // Cookie-auth POSTs require the x-csrf-token header to equal the csrf_token cookie
+      // Cookie-auth POSTs require the x-csrf-token header to equal the postmill_csrf_token cookie
       // (3Z) — without it the multipart upload is rejected with 403. Read the cookie in
       // page context and set the header BEFORE triggering the file input.
       try {
         const csrf = await page.evaluate(
           () =>
-            (document.cookie.split('; ').find((c) => c.startsWith('csrf_token=')) || '').split(
+            (document.cookie.split('; ').find((c) => c.startsWith('postmill_csrf_token=')) || '').split(
               '='
             )[1] || ''
         );
         findings.csrfTokenPresent = !!csrf;
         if (csrf) await page.setExtraHTTPHeaders({ 'x-csrf-token': csrf });
-        else findings.uploadReason = findings.uploadReason || 'csrf_token cookie not found';
+        else findings.uploadReason = findings.uploadReason || 'postmill_csrf_token cookie not found';
       } catch (e: any) {
         findings.uploadReason =
           findings.uploadReason || 'csrf-read-failed: ' + String(e?.message || e).slice(0, 60);

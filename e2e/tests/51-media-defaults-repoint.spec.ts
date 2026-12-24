@@ -27,10 +27,10 @@ async function csrfPost(
   data: Record<string, unknown>
 ): Promise<{ status: number; body: unknown }> {
   // Cookie-auth mutating routes require the x-csrf-token header to match the
-  // csrf_token cookie (3Z).
+  // postmill_csrf_token cookie (3Z).
   const csrf = await page.evaluate(
     () =>
-      (document.cookie.split('; ').find((c) => c.startsWith('csrf_token=')) || '')
+      (document.cookie.split('; ').find((c) => c.startsWith('postmill_csrf_token=')) || '')
         .split('=')[1] || ''
   );
   const res = await page.request.post(url, {
